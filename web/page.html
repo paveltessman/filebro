@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.Name}} · Filebro</title><link rel="stylesheet" href="/assets/style.css">{{if eq .Kind "openapi"}}<link rel="stylesheet" href="/assets/swagger-ui.css">{{end}}<link id="dark-theme" rel="stylesheet" href="/assets/dark.css" media="(prefers-color-scheme: dark)"><script src="/assets/theme.js"></script></head>
-<body><header><h1 class="file-path">{{if ne .Path "."}}<a href="{{link "files" "."}}">{{.RootName}}</a>/<wbr>{{end}}{{range .Ancestors}}<a href="{{link "files" .Path}}">{{.Name}}</a>/<wbr>{{end}}{{.Name}}{{if eq .Kind "directory"}}/{{end}}</h1><nav>{{if and (ne .Kind "directory") (ne .Kind "git")}}<a href="{{link "git" .Path}}">Git changes</a>{{end}}<label class="theme-control">Theme <select id="theme-choice">
+<body{{if and (eq .Kind "drawio") .Editor}} class="drawio-page"{{end}}><header><h1 class="file-path">{{if ne .Path "."}}<a href="{{link "files" "."}}">{{.RootName}}</a>/<wbr>{{end}}{{range .Ancestors}}<a href="{{link "files" .Path}}">{{.Name}}</a>/<wbr>{{end}}{{.Name}}{{if eq .Kind "directory"}}/{{end}}</h1>{{if and (eq .Kind "drawio") .Editor}}<p id="status" role="status">Connecting to draw.io…</p>{{end}}<nav>{{if and (ne .Kind "directory") (ne .Kind "git")}}<a href="{{link "git" .Path}}">Git changes</a>{{end}}<label class="theme-control">Theme <select id="theme-choice">
 <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
 </select></label></nav></header>
 <main {{if eq .Kind "markdown"}}class="markdown-viewer" {{end}}data-file="{{link "raw" .Path}}" data-editor="{{.Editor}}">
@@ -16,7 +16,7 @@
 <article id="markdown-document">{{.HTML}}</article>
 <script type="module" src="/assets/markdown.js"></script>
 {{else if eq .Kind "git"}}<pre>{{.Status}}</pre>{{if .Staged}}<h2>Staged</h2><pre>{{.Staged}}</pre><h2>Unstaged</h2><pre>{{.Unstaged}}</pre>{{end}}
-{{else if eq .Kind "drawio"}}{{if .Editor}}<p id="status" role="status">Connecting to draw.io…</p><iframe title="draw.io diagram editor"></iframe><script type="module" src="/assets/drawio.js"></script>{{else}}<p>Set <code>FILEBRO_DRAWIO_URL</code> to your draw.io instance URL and restart Filebro to edit this diagram.</p>{{end}}
+{{else if eq .Kind "drawio"}}{{if .Editor}}<iframe title="draw.io diagram editor"></iframe><script type="module" src="/assets/drawio.js"></script>{{else}}<p>Set <code>FILEBRO_DRAWIO_URL</code> to your draw.io instance URL and restart Filebro to edit this diagram.</p>{{end}}
 {{else if eq .Kind "openapi"}}<div id="swagger-ui"></div><script src="/assets/swagger-ui-bundle.js"></script><script type="module" src="/assets/openapi.js"></script>
 {{else if eq .Kind "dbml"}}<section id="diagram" aria-label="Database diagram"></section><script type="module" src="/assets/dbml.js"></script>{{end}}
 </main></body></html>
