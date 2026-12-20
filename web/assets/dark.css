@@ -7,7 +7,7 @@
 a { color: #ddd; }
 table, article, .entity, iframe { background: #242424; }
 th, td, .entity, iframe { border-color: #505050; }
-th, .location { color: #bbb; }
+th { color: #bbb; }
 pre, .entity h2 { background: #303030; }
 
 /* Swagger supplies a light palette, including its own text and icons. */

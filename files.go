@@ -61,6 +61,23 @@ type page struct {
 	HTML                                                       template.HTML
 }
 
+type breadcrumb struct {
+	Name, Path string
+}
+
+func (p page) Ancestors() []breadcrumb {
+	if p.Parent == "." {
+		return nil
+	}
+	var crumbs []breadcrumb
+	var prefix string
+	for _, name := range strings.Split(p.Parent, "/") {
+		prefix = path.Join(prefix, name)
+		crumbs = append(crumbs, breadcrumb{Name: name, Path: prefix})
+	}
+	return crumbs
+}
+
 func render(w http.ResponseWriter, p page) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := pages.Execute(w, p); err != nil {
