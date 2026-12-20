@@ -42,3 +42,9 @@
 #markdown-document tr:nth-child(even) { background: #8881; }
 #markdown-document a { color: LinkText; text-underline-offset: auto; }
 #markdown-document hr { border: 0; border-top: 1px solid #8886; }
+
+header, header nav { flex-wrap: wrap; align-items: center; }
+header { gap: .5rem 1rem; }
+header nav { justify-content: flex-end; margin-left: auto; gap: .5rem 1rem; }
+.theme-control { white-space: nowrap; }
+.theme-control select { font: inherit; }

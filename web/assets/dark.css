@@ -1,0 +1,20 @@
+:root {
+  color-scheme: dark;
+  color: #eee;
+  background: #181818;
+  accent-color: #ccc;
+}
+a { color: #ddd; }
+table, article, .entity, iframe { background: #242424; }
+th, td, .entity, iframe { border-color: #505050; }
+th, .location { color: #bbb; }
+pre, .entity h2 { background: #303030; }
+
+/* Swagger supplies a light palette, including its own text and icons. */
+#swagger-ui {
+  color-scheme: light;
+  color: #222;
+  background: #fafafa;
+  filter: grayscale(1) invert(0.9);
+}
+#swagger-ui table { background: transparent; }
