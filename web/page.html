@@ -5,7 +5,7 @@
 <main {{if eq .Kind "markdown"}}class="markdown-viewer" {{end}}data-file="{{link "raw" .Path}}" data-editor="{{.Editor}}">
 {{if eq .Kind "directory"}}<table><thead><tr><th>Name</th><th>Type</th><th>Changes</th></tr></thead><tbody>
 {{if ne .Path "."}}<tr><td><a class="entry-name" href="{{link "files" .Parent}}">../</a></td><td></td><td></td></tr>{{end}}
-{{range .Entries}}<tr><td><a class="entry-name" href="{{link "files" .Path}}" {{if not .Dir}}target="_blank" rel="noopener"{{end}}>{{.Name}}{{if .Dir}}/{{end}}</a></td><td>{{.Kind}}</td><td>{{if not .Dir}}<a href="{{link "git" .Path}}" aria-label="Git changes for {{.Name}}">Git</a>{{end}}</td></tr>{{else}}<tr><td colspan="3">Empty directory</td></tr>{{end}}</tbody></table>
+{{range .Entries}}<tr><td><a class="entry-name" href="{{link "files" .Path}}">{{.Name}}{{if .Dir}}/{{end}}</a></td><td>{{.Kind}}</td><td>{{if not .Dir}}<a href="{{link "git" .Path}}" aria-label="Git changes for {{.Name}}">Git</a>{{end}}</td></tr>{{else}}<tr><td colspan="3">Empty directory</td></tr>{{end}}</tbody></table>
 {{else if eq .Kind "markdown"}}<div class="markdown-controls"><label for="markdown-width">Preview width</label>
 <select id="markdown-width" aria-controls="markdown-document">
   <option value="80ch">Reading width</option>

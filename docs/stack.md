@@ -8,7 +8,7 @@ adapters.
 
 | Component         | Choice and responsibility                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Directory browser | Go templates and CSS render ordinary links. Files open in separate tabs and keep stable URLs.                                                                             |
+| Directory browser | Go templates and CSS render ordinary links. Files open in the current tab and keep stable URLs.                                                                             |
 | Markdown          | Goldmark renders GitHub Flavored Markdown. Document URLs preserve the directory hierarchy for relative links and images.                                                  |
 | draw.io           | A configured self-hosted editor runs in an iframe. A TypeScript adapter handles its embed protocol, loads XML, and sends saves with the loaded revision to the Go server. |
 | DBML              | The bundled DBML parser interprets a standalone schema in the browser. The adapter displays table cards, fields, primary keys, and relationship cardinalities.            |
