@@ -3,18 +3,27 @@
 Browse a local project in one tab and open its Markdown documents, DBML diagrams,
 OpenAPI descriptions, and draw.io files directly from the listing.
 
-## Run
+## Install and run
 
-Build with Go 1.25 or newer. The browser assets are included in the repository.
+From the repository root, run `make install` with Go 1.25 or newer. This builds Filebro
+with its bundled browser assets and installs it at `~/.local/bin/filebro`. If your shell
+cannot find it, add `export PATH="$HOME/.local/bin:$PATH"` to your shell configuration.
+
+For a system-wide installation at `/usr/local/bin/filebro`, run:
 
 ```sh
-CGO_ENABLED=0 go build -o filebro .
-./filebro ~/work/my-project
+make build
+sudo make install PREFIX=/usr/local
+```
+
+Start Filebro from any directory:
+
+```sh
+filebro ~/work/my-project
 ```
 
 Open the loopback URL printed in your terminal. Omit the directory argument to browse
-the current directory. Use `-port 0` to choose an available port. Copy the executable
-onto your PATH to run it from any project.
+the current directory. Use `-port 0` to choose an available port.
 
 For diagram editing, point Filebro at your own draw.io editor before starting it. The
 editor must allow embedding from the local Filebro origin.
