@@ -2,7 +2,6 @@
 
 :root{accent-color:#444}
 :focus-visible{outline:2px solid currentColor;outline-offset:3px}
-#swagger-ui{filter:grayscale(1)}
 .entry-name{text-decoration:none}
 @media (any-hover: hover) {
   .entry-name:hover { text-decoration: underline; }
@@ -48,3 +47,5 @@ header { gap: .5rem 1rem; }
 header nav { justify-content: flex-end; margin-left: auto; gap: .5rem 1rem; }
 .theme-control { white-space: nowrap; }
 .theme-control select { font: inherit; }
+
+#swagger-ui .info .title small pre { background: transparent; }
