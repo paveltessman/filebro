@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.Name}} · Filebro</title><link rel="stylesheet" href="/assets/style.css">{{if eq .Kind "openapi"}}<link rel="stylesheet" href="/assets/swagger-ui.css">{{end}}</head>
+<body><header><a class="brand" href="/">Filebro</a><nav><a href="{{link "files" .Parent}}">Directory</a>{{if and (ne .Kind "directory") (ne .Kind "git")}}<a href="{{link "git" .Path}}">Git changes</a>{{end}}</nav></header>
+<main data-file="{{link "raw" .Path}}" data-editor="{{.Editor}}"><h1>{{.Name}}</h1>
+{{if eq .Kind "directory"}}<p class="location">./{{if ne .Path "."}}{{.Path}}/{{end}}</p><table><thead><tr><th>Name</th><th>Type</th><th>Changes</th></tr></thead><tbody>
+{{if ne .Path "."}}<tr><td><a href="{{link "files" .Parent}}">../</a></td><td></td><td></td></tr>{{end}}
+{{range .Entries}}<tr><td><a href="{{link "files" .Path}}" {{if not .Dir}}target="_blank" rel="noopener"{{end}}>{{.Name}}{{if .Dir}}/{{end}}</a></td><td>{{.Kind}}</td><td>{{if not .Dir}}<a href="{{link "git" .Path}}" aria-label="Git changes for {{.Name}}">Git</a>{{end}}</td></tr>{{else}}<tr><td colspan="3">Empty directory</td></tr>{{end}}</tbody></table>
+{{else if eq .Kind "markdown"}}<article>{{.HTML}}</article>
+{{else if eq .Kind "git"}}<pre>{{.Status}}</pre>{{if .Staged}}<h2>Staged</h2><pre>{{.Staged}}</pre><h2>Unstaged</h2><pre>{{.Unstaged}}</pre>{{end}}
+{{else if eq .Kind "drawio"}}{{if .Editor}}<p id="status" role="status">Connecting to draw.io…</p><iframe title="draw.io diagram editor"></iframe><script type="module" src="/assets/drawio.js"></script>{{else}}<p>Set <code>FILEBRO_DRAWIO_URL</code> to your draw.io instance URL and restart Filebro to edit this diagram.</p>{{end}}
+{{else if eq .Kind "openapi"}}<div id="swagger-ui"></div><script src="/assets/swagger-ui-bundle.js"></script><script type="module" src="/assets/openapi.js"></script>
+{{else if eq .Kind "dbml"}}<section id="diagram" aria-label="Database diagram"></section><script type="module" src="/assets/dbml.js"></script>{{end}}
+</main></body></html>

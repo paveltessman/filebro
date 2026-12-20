@@ -1,0 +1,176 @@
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/extension"
+	"gopkg.in/yaml.v3"
+	"html/template"
+	"io"
+	"io/fs"
+	"mime"
+	"net/http"
+	"os"
+	"path"
+	"sort"
+	"strings"
+)
+
+const maxFile = 32 << 20
+
+var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM))
+
+type format struct {
+	id, label, extensions string
+	detect                func([]byte) bool
+}
+
+var formats = []format{
+	{"markdown", "Markdown", ".md .markdown", nil},
+	{"drawio", "draw.io", ".drawio", nil},
+	{"dbml", "DBML", ".dbml", nil},
+	{"openapi", "OpenAPI", ".yaml .yml .json", func(data []byte) bool {
+		var spec struct {
+			Version string `yaml:"openapi"`
+		}
+		return yaml.Unmarshal(data, &spec) == nil && spec.Version != ""
+	}},
+}
+
+func candidate(name string) *format {
+	ext := strings.ToLower(path.Ext(name))
+	for i, f := range formats {
+		for _, suffix := range strings.Fields(f.extensions) {
+			if ext == suffix {
+				return &formats[i]
+			}
+		}
+	}
+	return nil
+}
+func assetFS() fs.FS { f, _ := fs.Sub(web, "web/assets"); return f }
+
+type entry struct {
+	Name, Path, Kind string
+	Dir              bool
+}
+type page struct {
+	Name, Path, Parent, Kind, Editor, Status, Staged, Unstaged string
+	Entries                                                    []entry
+	HTML                                                       template.HTML
+}
+
+func render(w http.ResponseWriter, p page) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := pages.Execute(w, p); err != nil {
+		return
+	}
+}
+func readLimited(r io.Reader) ([]byte, error) {
+	data, e := io.ReadAll(io.LimitReader(r, maxFile+1))
+	if len(data) > maxFile {
+		return nil, fmt.Errorf("file exceeds 32 MiB viewer limit")
+	}
+	return data, e
+}
+func (a *app) file(w http.ResponseWriter, r *http.Request, name string, raw bool) {
+	info, e := a.root.Stat(name)
+	if e != nil {
+		http.NotFound(w, r)
+		return
+	}
+	p := page{Name: path.Base(name), Path: name, Parent: path.Dir(name), Editor: a.editor}
+	if info.IsDir() && !raw {
+		entries, e := fs.ReadDir(a.root.FS(), name)
+		if e != nil {
+			http.Error(w, "Cannot read directory", 403)
+			return
+		}
+		p.Kind = "directory"
+		if name == "." {
+			p.Name = path.Base(a.root.Name())
+		}
+		for _, d := range entries {
+			n := path.Join(name, d.Name())
+			dir := d.IsDir()
+			if d.Type()&os.ModeSymlink != 0 {
+				s, e := a.root.Stat(n)
+				if e != nil {
+					continue
+				}
+				dir = s.IsDir()
+			}
+			kind := "File"
+			if dir {
+				kind = "Directory"
+			} else if f := candidate(n); f != nil {
+				kind = f.label
+				if f.detect != nil {
+					kind = strings.ToUpper(strings.TrimPrefix(path.Ext(n), "."))
+				}
+			}
+			p.Entries = append(p.Entries, entry{d.Name(), n, kind, dir})
+		}
+		sort.SliceStable(p.Entries, func(i, j int) bool { return p.Entries[i].Dir && !p.Entries[j].Dir })
+		render(w, p)
+		return
+	}
+	if !info.Mode().IsRegular() {
+		http.NotFound(w, r)
+		return
+	}
+	f, e := a.root.Open(name)
+	if e != nil {
+		http.Error(w, "Cannot open file", 403)
+		return
+	}
+	defer f.Close()
+	format := candidate(name)
+	if raw || format == nil {
+		serveRaw(w, r, f, info)
+		return
+	}
+	data, e := readLimited(f)
+	if e != nil {
+		http.Error(w, e.Error(), 413)
+		return
+	}
+	if format.detect != nil && !format.detect(data) {
+		f.Seek(0, 0)
+		serveRaw(w, r, f, info)
+		return
+	}
+	p.Kind = format.id
+	if p.Kind == "markdown" {
+		var b bytes.Buffer
+		if e := markdown.Convert(data, &b); e != nil {
+			http.Error(w, "Markdown rendering failed", 500)
+			return
+		}
+		p.HTML = template.HTML(b.String())
+	}
+	render(w, p)
+}
+func serveRaw(w http.ResponseWriter, r *http.Request, f *os.File, info fs.FileInfo) {
+	// Workspace content is data, including HTML, SVG and scripts.
+	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'")
+	typ := mime.TypeByExtension(strings.ToLower(path.Ext(info.Name())))
+	switch strings.Split(typ, ";")[0] {
+	case "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "application/json":
+	default:
+		typ = "text/plain; charset=utf-8"
+	}
+	w.Header().Set("Content-Type", typ)
+	if strings.EqualFold(path.Ext(info.Name()), ".drawio") {
+		b, e := readLimited(f)
+		if e != nil {
+			http.Error(w, e.Error(), 413)
+			return
+		}
+		w.Header().Set("ETag", version(b))
+		w.Write(b)
+		return
+	}
+	http.ServeContent(w, r, info.Name(), info.ModTime(), f)
+}
