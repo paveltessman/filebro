@@ -25,7 +25,7 @@ filebro ~/work/my-project
 Open the loopback URL printed in your terminal. Omit the directory argument to browse
 the current directory. Use `-port 0` to choose an available port.
 
-For diagram editing, point Filebro at your own draw.io editor before starting it. The
+For draw.io editing, point Filebro at your own draw.io editor before starting it. The
 editor must allow embedding from the local Filebro origin.
 
 ```sh
@@ -34,8 +34,12 @@ filebro .
 ```
 
 Open a diagram and use the embedded editor’s Save button to update the original file.
-Filebro checks the loaded revision and reports conflicts in the tab. Markdown, DBML, and
-OpenAPI are read-only viewers. The DBML viewer handles standalone schemas. Git links
+Filebro checks the loaded revision and reports conflicts in the tab. Open a standalone DBML file to edit its source beside a live relationship diagram.
+Click a table name or column to edit its DBML definition. Use **Add table** or
+**Add column** to extend the schema. Choose **Add relationship**, pick both columns
+and their cardinality, then click **Apply**. Drag a table header beside its name
+to arrange the diagram for this session. Save with **Save** or Ctrl/Cmd+S. The DBML editor runs entirely locally.
+Markdown and OpenAPI are read-only viewers. Git links
 show file status and separate staged and unstaged diffs when the system Git executable
 is available.
 

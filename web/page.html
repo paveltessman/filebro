@@ -18,5 +18,12 @@
 {{else if eq .Kind "git"}}<pre>{{.Status}}</pre>{{if .Staged}}<h2>Staged</h2><pre>{{.Staged}}</pre><h2>Unstaged</h2><pre>{{.Unstaged}}</pre>{{end}}
 {{else if eq .Kind "drawio"}}{{if .Editor}}<iframe title="draw.io diagram editor"></iframe><script type="module" src="/assets/drawio.js"></script>{{else}}<p>Set <code>FILEBRO_DRAWIO_URL</code> to your draw.io instance URL and restart Filebro to edit this diagram.</p>{{end}}
 {{else if eq .Kind "openapi"}}<div id="swagger-ui"></div><script src="/assets/swagger-ui-bundle.js"></script><script type="module" src="/assets/openapi.js"></script>
-{{else if eq .Kind "dbml"}}<section id="diagram" aria-label="Database diagram"></section><script type="module" src="/assets/dbml.js"></script>{{end}}
+{{else if eq .Kind "dbml"}}<div class="schema-tools"><button id="new-table" disabled>Add table</button><button id="new-ref" disabled>Add relationship</button><button id="save-schema" disabled>Save</button><span id="schema-status" role="status">Loading schema…</span></div>
+<dialog id="schema-dialog"><form method="dialog"><h2 id="edit-title"></h2>
+<label id="definition-label">DBML definition<textarea id="definition" rows="7" spellcheck="false"></textarea></label>
+<div id="ref-controls"><label>From column<select id="ref-from"></select></label>
+<label>Relationship<select id="ref-kind"><option value="&gt;">Many to one</option><option value="&lt;">One to many</option><option value="-">One to one</option><option value="&lt;&gt;">Many to many</option></select></label>
+<label>To column<select id="ref-to"></select></label></div>
+<p id="edit-error" role="alert"></p><button value="cancel">Cancel</button> <button value="apply">Apply</button></form></dialog>
+<div class="schema-workspace"><textarea id="schema-source" aria-label="DBML source" spellcheck="false" disabled></textarea><section id="diagram" aria-label="Database diagram"></section></div><script type="module" src="/assets/dbml.js"></script>{{end}}
 </main></body></html>

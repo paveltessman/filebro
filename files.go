@@ -181,7 +181,7 @@ func serveRaw(w http.ResponseWriter, r *http.Request, f *os.File, info fs.FileIn
 		typ = "text/plain; charset=utf-8"
 	}
 	w.Header().Set("Content-Type", typ)
-	if strings.EqualFold(path.Ext(info.Name()), ".drawio") {
+	if editableDiagram(info.Name()) {
 		b, e := readLimited(f)
 		if e != nil {
 			http.Error(w, e.Error(), 413)

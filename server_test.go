@@ -16,7 +16,7 @@ func TestFileWorkflow(t *testing.T) {
 	}
 	defer root.Close()
 	a := app{root: root, host: "127.0.0.1:7331"}
-	for name, content := range map[string]string{"read me.md": "# Example", "api.yaml": "openapi: 3.1.0", "other.yaml": "other: true", "a.drawio": "old"} {
+	for name, content := range map[string]string{"read me.md": "# Example", "api.yaml": "openapi: 3.1.0", "other.yaml": "other: true", "a.drawio": "old", "schema.DBML": "// old"} {
 		if e := root.WriteFile(name, []byte(content), 0640); e != nil {
 			t.Fatal(e)
 		}
@@ -29,22 +29,24 @@ func TestFileWorkflow(t *testing.T) {
 		a.ServeHTTP(w, r)
 		return w
 	}
-	for path, fragment := range map[string]string{"/files/": "read%20me.md", "/files/read%20me.md": "<h1>Example</h1>", "/files/api.yaml": "swagger-ui-bundle.js", "/files/other.yaml": "other: true"} {
+	for path, fragment := range map[string]string{"/files/": "read%20me.md", "/files/schema.DBML": "schema-source", "/files/read%20me.md": "<h1>Example</h1>", "/files/api.yaml": "swagger-ui-bundle.js", "/files/other.yaml": "other: true"} {
 		w := req("GET", path, "", "")
 		if w.Code != 200 || !strings.Contains(w.Body.String(), fragment) {
 			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
 		}
 	}
-	rev := req("GET", "/raw/a.drawio", "", "").Header().Get("ETag")
-	if rev == "" || req("PUT", "/raw/a.drawio", "new", rev).Code != 204 {
-		t.Fatal("save failed")
-	}
-	if req("PUT", "/raw/a.drawio", "stale", rev).Code != 412 {
-		t.Fatal("stale save accepted")
-	}
-	content, _ := root.ReadFile("a.drawio")
-	if string(content) != "new" {
-		t.Fatal("saved contents lost")
+	for _, name := range []string{"a.drawio", "schema.DBML"} {
+		rev := req("GET", "/raw/"+name, "", "").Header().Get("ETag")
+		if rev == "" || req("PUT", "/raw/"+name, "new", rev).Code != 204 {
+			t.Fatal("save failed")
+		}
+		if req("PUT", "/raw/"+name, "stale", rev).Code != 412 {
+			t.Fatal("stale save accepted")
+		}
+		content, _ := root.ReadFile(name)
+		if string(content) != "new" {
+			t.Fatal("saved contents lost")
+		}
 	}
 	if e := root.Symlink(filepath.Join(t.TempDir(), "outside"), "escape"); e != nil {
 		t.Fatal(e)

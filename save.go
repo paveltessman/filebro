@@ -12,8 +12,16 @@ import (
 )
 
 func version(b []byte) string { return fmt.Sprintf("\"%x\"", sha256.Sum256(b)) }
+func editableDiagram(name string) bool {
+	switch strings.ToLower(path.Ext(name)) {
+	case ".drawio", ".dbml":
+		return true
+	}
+	return false
+}
+
 func (a *app) save(w http.ResponseWriter, r *http.Request, name string) {
-	if r.Header.Get("Origin") != "http://"+a.host || !strings.EqualFold(path.Ext(name), ".drawio") {
+	if r.Header.Get("Origin") != "http://"+a.host || !editableDiagram(name) {
 		http.Error(w, "Save forbidden", 403)
 		return
 	}
