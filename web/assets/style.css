@@ -7,3 +7,38 @@
 @media (any-hover: hover) {
   .entry-name:hover { text-decoration: underline; }
 }
+
+.markdown-viewer { max-width: none; }
+.markdown-controls { text-align: right; }
+#markdown-width {
+  margin: 0 0 1rem .5rem;
+  padding: 6px 12px;
+  font: inherit;
+  color: CanvasText;
+  background: Canvas;
+  border: 1px solid #8887;
+  border-radius: 6px;
+}
+#markdown-document {
+  box-sizing: border-box;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px;
+  font: 16px/1.65 system-ui, sans-serif;
+  color: CanvasText;
+  background: Canvas;
+  overflow-wrap: anywhere;
+}
+#markdown-document :is(h1, h2, h3) { line-height: 1.3; }
+#markdown-document h1 { font-size: 2em; margin: .67em 0; letter-spacing: normal; }
+#markdown-document :is(h1, h2) { border-bottom: 1px solid #8885; padding-bottom: .3em; }
+#markdown-document pre { padding: 16px; overflow: auto; background: #8882; border-radius: 6px; }
+#markdown-document code { font: .9em ui-monospace, Consolas, monospace; }
+#markdown-document :not(pre) > code { background: #8882; padding: .15em .3em; border-radius: 4px; }
+#markdown-document blockquote { border-left: 4px solid #8887; margin-left: 0; padding-left: 16px; color: GrayText; }
+#markdown-document table { width: auto; background: transparent; display: block; overflow: auto; }
+#markdown-document :is(td, th) { border: 1px solid #8886; padding: 6px 12px; text-align: revert; }
+#markdown-document th { font: inherit; font-weight: bold; color: inherit; }
+#markdown-document tr:nth-child(even) { background: #8881; }
+#markdown-document a { color: LinkText; text-underline-offset: auto; }
+#markdown-document hr { border: 0; border-top: 1px solid #8886; }
