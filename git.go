@@ -45,5 +45,5 @@ func (a *app) git(w http.ResponseWriter, r *http.Request, name string) {
 		p.Staged = diff("--cached")
 		p.Unstaged = diff()
 	}
-	render(w, p)
+	a.render(w, p)
 }

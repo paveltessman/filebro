@@ -2,9 +2,9 @@
 
 :root{accent-color:#444}
 :focus-visible{outline:2px solid currentColor;outline-offset:3px}
-.entry-name{text-decoration:none}
+.file-path a, .entry-name{text-decoration:none}
 @media (any-hover: hover) {
-  .entry-name:hover { text-decoration: underline; }
+  .file-path a:hover, .entry-name:hover { text-decoration: underline; }
 }
 
 .markdown-viewer { max-width: none; }

@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -56,9 +57,9 @@ type entry struct {
 	Dir              bool
 }
 type page struct {
-	Name, Path, Parent, Kind, Editor, Status, Staged, Unstaged string
-	Entries                                                    []entry
-	HTML                                                       template.HTML
+	RootName, Name, Path, Parent, Kind, Editor, Status, Staged, Unstaged string
+	Entries                                                              []entry
+	HTML                                                                 template.HTML
 }
 
 type breadcrumb struct {
@@ -78,7 +79,11 @@ func (p page) Ancestors() []breadcrumb {
 	return crumbs
 }
 
-func render(w http.ResponseWriter, p page) {
+func (a *app) render(w http.ResponseWriter, p page) {
+	p.RootName = filepath.Base(a.root.Name())
+	if p.Path == "." && p.Kind == "directory" {
+		p.Name = p.RootName
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := pages.Execute(w, p); err != nil {
 		return
@@ -105,9 +110,6 @@ func (a *app) file(w http.ResponseWriter, r *http.Request, name string, raw bool
 			return
 		}
 		p.Kind = "directory"
-		if name == "." {
-			p.Name = path.Base(a.root.Name())
-		}
 		for _, d := range entries {
 			n := path.Join(name, d.Name())
 			dir := d.IsDir()
@@ -130,7 +132,7 @@ func (a *app) file(w http.ResponseWriter, r *http.Request, name string, raw bool
 			p.Entries = append(p.Entries, entry{d.Name(), n, kind, dir})
 		}
 		sort.SliceStable(p.Entries, func(i, j int) bool { return p.Entries[i].Dir && !p.Entries[j].Dir })
-		render(w, p)
+		a.render(w, p)
 		return
 	}
 	if !info.Mode().IsRegular() {
@@ -167,7 +169,7 @@ func (a *app) file(w http.ResponseWriter, r *http.Request, name string, raw bool
 		}
 		p.HTML = template.HTML(b.String())
 	}
-	render(w, p)
+	a.render(w, p)
 }
 func serveRaw(w http.ResponseWriter, r *http.Request, f *os.File, info fs.FileInfo) {
 	// Workspace content is data, including HTML, SVG and scripts.
