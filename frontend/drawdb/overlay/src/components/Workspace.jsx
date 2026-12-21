@@ -23,6 +23,13 @@ function snapshot(source, diagram, database) {
   };
 }
 
+function diagnostic(error) {
+  return error?.diags?.map(({ location, message }) => {
+    const start = location?.start;
+    return start ? `[Ln ${start.line}, Col ${start.column}]: ${message}` : message;
+  }).join("\n") || error?.message || "Invalid DBML.";
+}
+
 export default function Workspace() {
   const {
     database,
@@ -37,7 +44,7 @@ export default function Workspace() {
   const busy = useRef(false);
   const [message, setMessage] = useState("Opening DBML…");
   const [ready, setReady] = useState(false);
-  const {layout} = useLayout();
+  const {layout, setLayout} = useLayout();
   const {areas} = useAreas();
   const {notes} = useNotes();
   const {views} = useViews();
@@ -63,16 +70,22 @@ export default function Workspace() {
         fatal: true,
         ignoreBOM: true,
       }).decode(await response.arrayBuffer());
-      const diagram = fromDBML(source.replace(/^\uFEFF/, ""), database);
-      baseline.current = snapshot(source, diagram, database);
       disk.current = {source, revision:response.headers.get("ETag")};
-      setTables(diagram.tables);
-      setRelationships(diagram.relationships);
-      setEnums(diagram.enums);
+      try {
+        const diagram = fromDBML(source.replace(/^\uFEFF/, ""), database);
+        baseline.current = snapshot(source, diagram, database);
+        setTables(diagram.tables);
+        setRelationships(diagram.relationships);
+        setEnums(diagram.enums);
+        setMessage("");
+      } catch (error) {
+        setDraft(source);
+        setMessage(diagnostic(error));
+        setLayout(prev => ({...prev, sidebar:true, dbmlEditor:true}));
+      }
       setReady(true);
-      setMessage("");
     }
-    open().catch((error) => setMessage(error.message));
+    open().catch((error) => setMessage(diagnostic(error)));
   }, [file]);
 
   function serialize() {
@@ -102,7 +115,19 @@ export default function Workspace() {
         enums,
         database,
       });
-    let source = mergeSchema(current.source, current.printed, retained);
+    let source;
+    try {
+      source = mergeSchema(current.source, current.printed, retained);
+    } catch (error) {
+      // A merge conflict can hide a more specific error in the Structure edit.
+      try {
+        parseDbml(printed);
+      } catch (invalid) {
+        throw Object.assign(new Error(diagnostic(invalid) +
+          "\nShowing generated Structure DBML. Review it before saving because original formatting and unsupported clauses may be missing."), {source: printed});
+      }
+      throw Error(error.message + " Code shows the source before the conflicting Structure edits.");
+    }
     if (added.length || newRefs.length) {
         const separator = source.includes("\r\n") ? "\r\n" : "\n";
         const append = [
@@ -114,9 +139,15 @@ export default function Workspace() {
           .replaceAll("\n", separator);
         source += separator + append + separator;
       }
+    let diagram;
+    try {
+      diagram = fromDBML(source.replace(/^\uFEFF/, ""), database);
+    } catch (error) {
+      throw Object.assign(new Error(diagnostic(error)), {source});
+    }
     if (
       toDBML({
-          ...fromDBML(source.replace(/^\uFEFF/, ""), database),
+          ...diagram,
           database,
         }) !== printed
       )
@@ -128,14 +159,14 @@ export default function Workspace() {
 
   const preview = useMemo(() => {
     if (!ready || !layout.dbmlEditor) return {};
-    if (draft !== null) return {source:draft};
+    if (draft !== null) return {source:draft, sourceError:message};
     try { return {source:serialize()}; }
-    catch (error) { return {sourceError:error.message}; }
-  }, [ready,layout.dbmlEditor,draft,tables,relationships,enums,database]);
+    catch (error) { return {source:error.source ?? baseline.current.source, sourceError:diagnostic(error)}; }
+  }, [ready,layout.dbmlEditor,draft,message,tables,relationships,enums,database]);
 
   function changeSource(text) {
     if (text == null) return;
-    const source = (baseline.current.source.startsWith("\uFEFF") ? "\uFEFF" : "") + text;
+    const source = ((baseline.current?.source ?? disk.current.source).startsWith("\uFEFF") ? "\uFEFF" : "") + text;
     try {
       const diagram = reconcileDbml(parseDbml(text), {tables,relationships,enums}, database);
       baseline.current = snapshot(source, diagram, database);
@@ -148,7 +179,7 @@ export default function Workspace() {
       setMessage("Unsaved changes");
     } catch (error) {
       setDraft(source);
-      setMessage(error.message);
+      setMessage(diagnostic(error));
     }
   }
 
@@ -156,7 +187,7 @@ export default function Workspace() {
     if (!ready || busy.current) return;
     busy.current = true;
     try {
-      if (draft !== null) throw Error("Correct the invalid DBML in Code before saving.");
+      if (draft !== null) return;
       if (areas.length || notes.length || views.length || types.length || sqlHeader)
         throw Error(
           "This diagram contains drawDB objects that cannot be saved as DBML. Export the diagram or remove those objects before saving.",
@@ -181,7 +212,7 @@ export default function Workspace() {
       setMessage("Saved to disk");
     window.setTimeout(() => setMessage(current => current === "Saved to disk" ? "" : current), 2500);
     } catch (error) {
-      setMessage(error.message);
+      setMessage(diagnostic(error));
     } finally {
       busy.current = false;
     }

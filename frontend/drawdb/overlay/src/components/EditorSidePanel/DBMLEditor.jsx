@@ -11,9 +11,12 @@ loader.config({ monaco });
 export default function DBMLEditor() {
   const { source, changeSource, sourceError } = useContext(FileContext);
 
-  if (sourceError) return <p role="alert">{sourceError}</p>;
+
 
   return (
+    <div className="flex flex-col h-full min-h-0">
+      {sourceError && <p role="alert" className="p-2 whitespace-pre-wrap overflow-auto max-h-32">{sourceError}</p>}
+      <div className="flex-1 min-h-0">
     <CodeEditor
       language="dbml"
       height="100%"
@@ -31,5 +34,7 @@ export default function DBMLEditor() {
         scrollBeyondLastLine: false,
       }}
     />
+      </div>
+    </div>
   );
 }
