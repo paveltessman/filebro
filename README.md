@@ -34,11 +34,14 @@ filebro .
 ```
 
 Open a diagram and use the embedded editor’s Save button to update the original file.
-Filebro checks the loaded revision and reports conflicts in the tab. Open a standalone DBML file to edit its source beside a live relationship diagram.
-Click a table name or column to edit its DBML definition. Use **Add table** or
-**Add column** to extend the schema. Choose **Add relationship**, pick both columns
-and their cardinality, then click **Apply**. Drag a table header beside its name
-to arrange the diagram for this session. Save with **Save** or Ctrl/Cmd+S. The DBML editor runs entirely locally.
+Filebro checks the loaded revision and reports conflicts in the tab.
+
+Open a `.dbml` file in the bundled drawDB editor. It includes drawDB’s header menus, canvas toolbar, view settings, structure panel, and DBML code editor. Switch between **Structure** and **Code** in the sidebar.
+Use **Save** or **Ctrl/Cmd+S** to write back to the same file. Filebro preserves the
+original source on a no-edit save. If a graphical edit conflicts with existing DBML
+syntax or an external file change, the editor shows an error and keeps the edits open.
+Canvas positions last for the editing session. drawDB runs locally from the Filebro binary.
+
 Markdown and OpenAPI are read-only viewers. Git links
 show file status and separate staged and unstaged diffs when the system Git executable
 is available.
@@ -50,3 +53,7 @@ Run `go test ./...` for the server tests. After changing a TypeScript adapter, r
 with the source change.
 
 See [requirements](docs/about.md) and [stack and architecture](docs/stack.md).
+
+To rebuild drawDB after editing `frontend/drawdb/overlay`, run
+`sh frontend/drawdb/build.sh`, then `make`. The script overlays Filebro’s changes
+on the pinned upstream source and bundles the editor and its downloadable source.

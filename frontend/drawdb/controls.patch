@@ -1,0 +1,163 @@
+diff --git a/src/components/EditorHeader/ControlPanel.jsx b/src/components/EditorHeader/ControlPanel.jsx
+index ea6bb06..b5508b7 100644
+--- a/src/components/EditorHeader/ControlPanel.jsx
++++ b/src/components/EditorHeader/ControlPanel.jsx
+@@ -149,6 +149,8 @@ export default function ControlPanel({
+   setStartWith,
+   onBackToStart,
+   onMoveToCloud,
++  saveFile,
++  fileStatus,
+ }) {
+   const { id: diagramId } = useParams();
+
+@@ -1140,49 +1142,7 @@ export default function ControlPanel({
+   const toggleDBMLEditor = () => {
+     setLayout((prev) => ({ ...prev, dbmlEditor: !prev.dbmlEditor }));
+   };
+-  const save = async () => {
+-    if (typeof extensions.cloudSave === "function") {
+-      // TODO: dont have blank here have null
+-      const isNew = diagramId === "blank";
+-      const newId = isNew ? uuidv4() : diagramId;
+-      const diagramData = {
+-        diagramId: newId,
+-        database,
+-        name: title,
+-        gistId: gistId ?? "",
+-        lastModified: new Date(),
+-        tables,
+-        references: relationships,
+-        notes,
+-        areas,
+-        views,
+-        sqlHeader,
+-        pan: transform.pan,
+-        zoom: transform.zoom,
+-        ...(databases[database].hasEnums && { enums }),
+-        ...(databases[database].hasTypes && { types }),
+-      };
+-      try {
+-        await extensions.cloudSave(diagramData, { isNew });
+-        if (isNew) {
+-          navigate(`/editor/diagrams/${newId}`, { replace: true });
+-        }
+-        setSaveState(State.SAVED);
+-        if (typeof setLastSaved === "function") {
+-          setLastSaved(new Date().toLocaleString());
+-        }
+-      } catch (err) {
+-        if (err?.response?.status === 402) {
+-          setSaveState(State.NONE);
+-          navigate("/checkout?tier=solo_pro");
+-          return;
+-        }
+-        setSaveState(State.ERROR);
+-      }
+-      return;
+-    }
+-    setSaveState(State.SAVING);
+-  };
++  const save = saveFile;
+   const { cloud, local } = useDiagramList();
+   const recentlyOpenedDiagrams = useMemo(() => {
+     const sorted = sortDiagrams(mergeDiagrams(cloud, local), {
+@@ -2105,11 +2065,13 @@ export default function ControlPanel({
+     },
+   };
+
+-  useHotkeys("mod+i", fileImport, EDITOR_HOTKEY);
++  // The host owns the open file and its revision. Keep schema export and
++  // editing commands, and leave workspace file management to Filebro.
++  menu.file = { save: menu.file.save, export_source: menu.file.export_source, export_as: menu.file.export_as };
++  menu.settings = { language: menu.settings.language, configure_custom_types: menu.settings.configure_custom_types };
++
+   useHotkeys("mod+z", undo, EDITOR_HOTKEY);
+   useHotkeys("mod+y", redo, EDITOR_HOTKEY);
+-  useHotkeys("mod+s", save, EDITOR_HOTKEY);
+-  useHotkeys("mod+o", open, EDITOR_HOTKEY);
+   useHotkeys("mod+e", edit, EDITOR_HOTKEY);
+   useHotkeys("mod+d", duplicate, EDITOR_HOTKEY);
+   useHotkeys("mod+c", copy, CLIPBOARD_HOTKEY);
+@@ -2121,7 +2083,6 @@ export default function ControlPanel({
+   useHotkeys("mod+down", zoomOut, EDITOR_HOTKEY);
+   useHotkeys("mod+shift+m", viewStrictMode, EDITOR_HOTKEY);
+   useHotkeys("mod+shift+f", viewFieldSummary, EDITOR_HOTKEY);
+-  useHotkeys("mod+shift+s", saveDiagramAs, EDITOR_HOTKEY);
+   useHotkeys("mod+alt+c", copyAsImage, EDITOR_HOTKEY);
+   useHotkeys("enter", resetView, EDITOR_HOTKEY);
+   useHotkeys("mod+h", () => window.open(socials.docs, "_blank"), EDITOR_HOTKEY);
+@@ -2143,17 +2104,7 @@ export default function ControlPanel({
+             {header()}
+             <div className="flex items-center gap-2 me-7">
+               <Slot name="header-actions-start" />
+-              {!isTemplate && (
+-                <Button
+-                  type="primary"
+-                  className="!text-base !pe-6 !ps-5 !py-[18px] !rounded-md"
+-                  size="default"
+-                  icon={<IconShareStroked />}
+-                  onClick={() => setModal(MODAL.SHARE)}
+-                >
+-                  {t("share")}
+-                </Button>
+-              )}
++              <a href="./source.tar.gz" download>Editor source</a>
+               <Slot name="header-actions-end" />
+             </div>
+           </div>
+@@ -2483,31 +2434,7 @@ export default function ControlPanel({
+                 />
+               )}
+               <Slot name="diagram-title-prefix" />
+-              <div
+-                className="text-xl flex items-center gap-1 me-1"
+-                onPointerEnter={(e) => e.isPrimary && setShowEditName(true)}
+-                onPointerLeave={(e) => e.isPrimary && setShowEditName(false)}
+-                onPointerDown={(e) => {
+-                  // Required for onPointerLeave to trigger when a touch pointer leaves
+-                  // https://stackoverflow.com/a/70976017/1137077
+-                  e.target.releasePointerCapture(e.pointerId);
+-                }}
+-                onClick={!layout.readOnly && (() => setModal(MODAL.RENAME))}
+-              >
+-                <span>{isTemplate ? t("templates") : t("diagrams")}</span>
+-                <span className="select-none text-zinc-400 dark:text-zinc-500 mx-1">
+-                  /
+-                </span>
+-                <span>{title}</span>
+-                {version && (
+-                  <Tag className="mt-1" color="blue" size="small">
+-                    {version.substring(0, 7)}
+-                  </Tag>
+-                )}
+-              </div>
+-              {(showEditName || modal === MODAL.RENAME) && !layout.readOnly && (
+-                <IconEdit />
+-              )}
++              <span className="text-xl">{title}</span>
+               {!layout.readOnly && typeof onMoveToCloud === "function" && (
+                 <Tooltip content={t("move_to_cloud")} position="bottom">
+                   <Button
+@@ -2712,20 +2639,7 @@ export default function ControlPanel({
+                 ))}
+               </div>
+               {layout.readOnly && <Tag size="small">{t("read_only")}</Tag>}
+-              {!layout.readOnly && (
+-                <Tag
+-                  size="small"
+-                  type="light"
+-                  prefixIcon={
+-                    saveState === State.LOADING ||
+-                    saveState === State.SAVING ? (
+-                      <Spin size="small" />
+-                    ) : null
+-                  }
+-                >
+-                  {getState()}
+-                </Tag>
+-              )}
++              <span role="status">{fileStatus}</span>
+             </div>
+           </div>
+         </div>

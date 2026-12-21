@@ -1,6 +1,5 @@
 {
   "dependencies": {
-    "@dbml/parse": "10.1.1",
     "swagger-ui-dist": "5.20.1"
   },
   "devDependencies": {

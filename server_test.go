@@ -29,7 +29,7 @@ func TestFileWorkflow(t *testing.T) {
 		a.ServeHTTP(w, r)
 		return w
 	}
-	for path, fragment := range map[string]string{"/files/": "read%20me.md", "/files/schema.DBML": "schema-source", "/files/read%20me.md": "<h1>Example</h1>", "/files/api.yaml": "swagger-ui-bundle.js", "/files/other.yaml": "other: true"} {
+	for path, fragment := range map[string]string{"/files/": "read%20me.md", "/files/schema.DBML": "drawDB schema editor", "/files/read%20me.md": "<h1>Example</h1>", "/files/api.yaml": "swagger-ui-bundle.js", "/files/other.yaml": "other: true"} {
 		w := req("GET", path, "", "")
 		if w.Code != 200 || !strings.Contains(w.Body.String(), fragment) {
 			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())

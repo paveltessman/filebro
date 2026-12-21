@@ -4,7 +4,7 @@ PREFIX ?= $(HOME)/.local
 
 build: filebro
 
-filebro: $(wildcard *.go web/*.html web/assets/*) go.mod go.sum
+filebro: $(wildcard *.go web/*.html web/assets/* web/assets/drawdb/* web/assets/drawdb/assets/*) go.mod go.sum
 	CGO_ENABLED=0 go build -o $@ .
 
 install: build

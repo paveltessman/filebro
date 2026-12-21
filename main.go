@@ -99,6 +99,9 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "":
 		http.Redirect(w, r, "/files/", 302)
 	case "assets":
+		if name == "drawdb/editor.html" {
+			w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; frame-ancestors 'self'; base-uri 'none'")
+		}
 		http.StripPrefix("/assets/", http.FileServerFS(assetFS())).ServeHTTP(w, r)
 	case "files", "raw":
 		a.file(w, r, name, route == "raw")

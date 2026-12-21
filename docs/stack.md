@@ -11,7 +11,7 @@ adapters.
 | Directory browser | Go templates and CSS render ordinary links. Files open in the current tab and keep stable URLs.                                                                             |
 | Markdown          | Goldmark renders GitHub Flavored Markdown. Document URLs preserve the directory hierarchy for relative links and images.                                                  |
 | draw.io           | A configured self-hosted editor runs in an iframe. A TypeScript adapter handles its embed protocol, loads XML, and sends saves with the loaded revision to the Go server. |
-| DBML              | The bundled DBML parser interprets a standalone schema in the browser. The adapter edits source and renders draggable tables and relationship lines.            |
+| DBML              | A vendored drawDB canvas and schema panels edit the file in a local iframe. The adapter merges graphical edits into the original DBML and checks the result before saving.            |
 | OpenAPI           | A YAML decoder identifies JSON and YAML descriptions. Bundled Swagger UI loads the original file through the raw-file route so local relative references have a base URL. |
 | Git               | The server invokes the installed Git executable for file-scoped status and diffs. Git is optional.                                                                        |
 
