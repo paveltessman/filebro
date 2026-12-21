@@ -48,6 +48,7 @@ header nav { justify-content: flex-end; margin-left: auto; gap: .5rem 1rem; }
 .theme-control { white-space: nowrap; }
 .theme-control select { font: inherit; }
 
+#swagger-ui table { background: transparent; }
 #swagger-ui .info .title small pre { background: transparent; }
 
 .drawio-page header { display: none; }

@@ -17,4 +17,3 @@ pre, .entity h2 { background: #303030; }
   background: #fafafa;
   filter: invert(0.9) hue-rotate(180deg);
 }
-#swagger-ui table { background: transparent; }
