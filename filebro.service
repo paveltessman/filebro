@@ -1,0 +1,9 @@
+[Unit]
+Description=Filebro workspace browser
+
+[Service]
+ExecStart="%h/.local/bin/filebro" "%h/workspace"
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

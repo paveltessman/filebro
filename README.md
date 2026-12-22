@@ -9,17 +9,22 @@ From the repository root, run `make install` with Go 1.25 or newer. This builds 
 with its bundled browser assets and installs it at `~/.local/bin/filebro`. If your shell
 cannot find it, add `export PATH="$HOME/.local/bin:$PATH"` to your shell configuration.
 
-For a system-wide installation at `/usr/local/bin/filebro`, run:
+The default install also enables and starts a systemd user service that serves
+`~/workspace` at <http://127.0.0.1:7331/>. Run it as your login user with
+`~/workspace` present. Running `make install` again updates the unit and restarts
+Filebro. Check its status with `systemctl --user status filebro.service`.
+
+For a binary-only system-wide installation at `/usr/local/bin/filebro`, run:
 
 ```sh
 make build
 sudo make install PREFIX=/usr/local
 ```
 
-Start Filebro from any directory:
+To browse another directory alongside the service, choose a different port:
 
 ```sh
-filebro ~/work/my-project
+filebro -port 0 ~/work/my-project
 ```
 
 Open the loopback URL printed in your terminal. Omit the directory argument to browse
@@ -30,7 +35,7 @@ editor must allow embedding from the local Filebro origin.
 
 ```sh
 export FILEBRO_DRAWIO_URL=http://localhost:8080/
-filebro .
+filebro -port 0 .
 ```
 
 Open a diagram and use the embedded editor’s Save button to update the original file.
