@@ -2,6 +2,7 @@
 Description=Filebro workspace browser
 
 [Service]
+Environment="FILEBRO_DRAWIO_URL=http://127.0.0.1:8081/"
 ExecStart="%h/.local/bin/filebro" "%h/workspace"
 Restart=on-failure
 
