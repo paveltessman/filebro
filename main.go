@@ -19,7 +19,7 @@ import (
 
 //go:embed web
 var web embed.FS
-var pages = template.Must(template.New("page.html").Funcs(template.FuncMap{"link": link}).ParseFS(web, "web/page.html"))
+var pages = template.Must(template.New("page.html").Funcs(template.FuncMap{"link": link, "lineNumber": func(index int) int { return index + 1 }}).ParseFS(web, "web/page.html"))
 
 func link(prefix, name string) string {
 	return (&url.URL{Path: path.Join("/", prefix, name)}).EscapedPath()

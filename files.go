@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 const maxFile = 32 << 20
@@ -59,6 +60,9 @@ type entry struct {
 type page struct {
 	RootName, Name, Path, Parent, Kind, Editor, Status string
 	Staged, Unstaged                                   *fileDiff
+	Source                                             string
+	LineCount                                          int
+	Preview                                            bool
 	Entries                                            []entry
 	HTML                                               template.HTML
 }
@@ -147,7 +151,7 @@ func (a *app) file(w http.ResponseWriter, r *http.Request, name string, raw bool
 	}
 	defer f.Close()
 	format := candidate(name)
-	if raw || format == nil {
+	if raw || (format == nil && info.Size() > maxFile) {
 		serveRaw(w, r, f, info)
 		return
 	}
@@ -156,9 +160,21 @@ func (a *app) file(w http.ResponseWriter, r *http.Request, name string, raw bool
 		http.Error(w, e.Error(), 413)
 		return
 	}
-	if format.detect != nil && !format.detect(data) {
-		f.Seek(0, 0)
-		serveRaw(w, r, f, info)
+	hasPreview := format != nil && (format.detect == nil || format.detect(data))
+	if !hasPreview || r.URL.Query().Get("view") == "source" {
+		if !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0 {
+			f.Seek(0, 0)
+			serveRaw(w, r, f, info)
+			return
+		}
+		p.Kind = "source"
+		p.Preview = hasPreview
+		p.Source = strings.ReplaceAll(strings.ReplaceAll(string(data), "\r\n", "\n"), "\r", "\n")
+		p.LineCount = strings.Count(p.Source, "\n")
+		if len(p.Source) > 0 && !strings.HasSuffix(p.Source, "\n") {
+			p.LineCount++
+		}
+		a.render(w, p)
 		return
 	}
 	p.Kind = format.id
