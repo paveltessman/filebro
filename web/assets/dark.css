@@ -17,3 +17,5 @@ pre, .entity h2 { background: #303030; }
   background: #fafafa;
   filter: invert(0.9) hue-rotate(180deg);
 }
+.diff-addition { background: #163626; }
+.diff-deletion { background: #482528; }

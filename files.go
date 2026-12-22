@@ -57,9 +57,10 @@ type entry struct {
 	Dir              bool
 }
 type page struct {
-	RootName, Name, Path, Parent, Kind, Editor, Status, Staged, Unstaged string
-	Entries                                                              []entry
-	HTML                                                                 template.HTML
+	RootName, Name, Path, Parent, Kind, Editor, Status string
+	Staged, Unstaged                                   *fileDiff
+	Entries                                            []entry
+	HTML                                               template.HTML
 }
 
 type breadcrumb struct {

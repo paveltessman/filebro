@@ -15,8 +15,14 @@
 </select></div>
 <article id="markdown-document">{{.HTML}}</article>
 <script type="module" src="/assets/markdown.js"></script>
-{{else if eq .Kind "git"}}<pre>{{.Status}}</pre>{{if .Staged}}<h2>Staged</h2><pre>{{.Staged}}</pre><h2>Unstaged</h2><pre>{{.Unstaged}}</pre>{{end}}
+{{else if eq .Kind "git"}}<pre>{{.Status}}</pre>{{if .Staged}}<h2>Staged</h2>{{template "diff" .Staged}}<h2>Unstaged</h2>{{template "diff" .Unstaged}}{{end}}
 {{else if eq .Kind "drawio"}}{{if .Editor}}<iframe title="draw.io diagram editor"></iframe><script type="module" src="/assets/drawio.js"></script>{{else}}<p>Set <code>FILEBRO_DRAWIO_URL</code> to your draw.io instance URL and restart Filebro to edit this diagram.</p>{{end}}
 {{else if eq .Kind "openapi"}}<div id="swagger-ui"></div><script src="/assets/swagger-ui-bundle.js"></script><script type="module" src="/assets/openapi.js"></script>
 {{else if eq .Kind "dbml"}}<iframe title="drawDB schema editor" src="/assets/drawdb/editor.html?file={{link "raw" .Path}}"></iframe>{{end}}
 </main></body></html>
+
+{{define "diff"}}{{if .Message}}<p>{{.Message}}</p>{{else}}
+<div class="diff-scroll" tabindex="0"><table class="diff-table">
+<thead><tr><th scope="col">Old</th><th scope="col">New</th><th scope="col">Change</th></tr></thead>
+<tbody>{{range .Rows}}<tr class="diff-{{.Kind}}">{{if or (eq .Kind "meta") (eq .Kind "hunk")}}<td colspan="3">{{.Text}}</td>{{else}}<td>{{if .Old}}{{.Old}}{{end}}</td><td>{{if .New}}{{.New}}{{end}}</td><td>{{.Text}}</td>{{end}}</tr>{{end}}</tbody>
+</table></div>{{end}}{{end}}
