@@ -3,9 +3,9 @@
 <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
 </select></label></nav></header>
 <main {{if eq .Kind "markdown"}}class="markdown-viewer" {{end}}data-file="{{link "raw" .Path}}" data-editor="{{.Editor}}">
-{{if eq .Kind "directory"}}<div class="directory-list"><table><thead><tr><th>Name</th><th>Type</th><th class="file-size">Size</th><th>Last Modified</th><th>Changes</th></tr></thead><tbody>
-{{if ne .Path "."}}<tr><td><a class="entry-name" href="{{link "" .Parent}}">../</a></td><td colspan="4"></td></tr>{{end}}
-{{range .Entries}}<tr><td><a class="entry-name" href="{{link "" .Path}}">{{.Name}}{{if .Dir}}/{{end}}</a></td><td>{{.Kind}}</td><td class="file-size">{{if .Dir}}—{{else}}<span title="{{.Size}} bytes">{{.DisplaySize}}</span>{{end}}</td><td><time datetime="{{.Modified.Format "2006-01-02T15:04:05Z07:00"}}">{{.Modified.Format "2006-01-02 15:04 MST"}}</time></td><td>{{if not .Dir}}<a href="{{link "" .Path}}?view=git" aria-label="Git changes for {{.Name}}">Git</a>{{end}}</td></tr>{{else}}<tr><td colspan="5">Empty directory</td></tr>{{end}}</tbody></table></div><script src="/assets/directory.js"></script>
+{{if eq .Kind "directory"}}<div class="directory-list"><table><thead><tr><th>Name</th><th class="file-size">Size</th><th>Last Modified</th><th>Changes</th></tr></thead><tbody>
+{{if ne .Path "."}}<tr><td><a class="entry-name" href="{{link "" .Parent}}">{{template "entry-icon" "Directory"}}../</a></td><td colspan="3"></td></tr>{{end}}
+{{range .Entries}}<tr><td><a class="entry-name" href="{{link "" .Path}}">{{template "entry-icon" .Kind}}{{.Name}}{{if .Dir}}/{{end}}</a></td><td class="file-size">{{if .Dir}}—{{else}}<span title="{{.Size}} bytes">{{.DisplaySize}}</span>{{end}}</td><td><time datetime="{{.Modified.Format "2006-01-02T15:04:05Z07:00"}}">{{.Modified.Format "2006-01-02 15:04 MST"}}</time></td><td>{{if not .Dir}}<a href="{{link "" .Path}}?view=git" aria-label="Git changes for {{.Name}}">Git</a>{{end}}</td></tr>{{else}}<tr><td colspan="4">Empty directory</td></tr>{{end}}</tbody></table></div><script src="/assets/directory.js"></script>
 {{else if eq .Kind "source"}}{{if .LineCount}}<div class="diff-scroll" tabindex="0"><div class="source-code"><div class="line-numbers" aria-hidden="true">{{range $i := .LineCount}}{{lineNumber $i}}
 {{end}}</div><code>{{.Source}}</code></div></div>{{else}}<p>Empty file.</p>{{end}}
 {{else if eq .Kind "markdown"}}<div class="markdown-controls"><label for="markdown-width">Preview width</label>
@@ -29,3 +29,5 @@
 <thead><tr><th scope="col">Old</th><th scope="col">New</th><th scope="col">Change</th></tr></thead>
 <tbody>{{range .Rows}}<tr class="diff-{{.Kind}}">{{if or (eq .Kind "meta") (eq .Kind "hunk")}}<td colspan="3">{{.Text}}</td>{{else}}<td>{{if .Old}}{{.Old}}{{end}}</td><td>{{if .New}}{{.New}}{{end}}</td><td>{{.Text}}</td>{{end}}</tr>{{end}}</tbody>
 </table></div>{{end}}{{end}}
+
+{{define "entry-icon"}}<svg class="entry-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" role="img" aria-label="{{.}}"><title>{{.}}</title>{{if eq . "Directory"}}<path d="M2 5h6l2 2h8v9H2z" fill="currentColor"/>{{else}}<path d="M4 2h8l4 4v12H4z M12 2v5h4"/>{{if eq . "Text file"}}<path d="M7 10h6 M7 13h5"/>{{else}}<rect x="6.5" y="10" width="3" height="4" rx="1"/><path d="M11 11l2-1v4"/>{{end}}{{end}}</svg>{{end}}

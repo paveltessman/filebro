@@ -25,15 +25,15 @@ const maxFile = 32 << 20
 var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM))
 
 type format struct {
-	id, label, extensions string
-	detect                func([]byte) bool
+	id, extensions string
+	detect         func([]byte) bool
 }
 
 var formats = []format{
-	{"markdown", "Markdown", ".md .markdown", nil},
-	{"drawio", "draw.io", ".drawio", nil},
-	{"dbml", "DBML", ".dbml", nil},
-	{"openapi", "OpenAPI", ".yaml .yml .json", func(data []byte) bool {
+	{"markdown", ".md .markdown", nil},
+	{"drawio", ".drawio", nil},
+	{"dbml", ".dbml", nil},
+	{"openapi", ".yaml .yml .json", func(data []byte) bool {
 		var spec struct {
 			Version string `yaml:"openapi"`
 		}
@@ -59,6 +59,37 @@ type entry struct {
 	Modified         time.Time
 	Size             int64
 	Dir              bool
+}
+
+func (a *app) entryKind(name string, info fs.FileInfo) string {
+	if info.IsDir() {
+		return "Directory"
+	}
+	if !info.Mode().IsRegular() {
+		return "Binary file"
+	}
+	f, err := a.root.Open(name)
+	if err != nil {
+		return "Binary file"
+	}
+	defer f.Close()
+	var sample [512]byte
+	n, err := io.ReadFull(f, sample[:])
+	if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
+		return "Binary file"
+	}
+	data := sample[:n]
+	for len(data) > 0 {
+		if info.Size() > int64(n) && !utf8.FullRune(data) {
+			break // The sample ends partway through a character.
+		}
+		r, size := utf8.DecodeRune(data)
+		if r == 0 || (r == utf8.RuneError && size == 1) {
+			return "Binary file"
+		}
+		data = data[size:]
+	}
+	return "Text file"
 }
 
 func (e entry) DisplaySize() string {
@@ -154,17 +185,8 @@ func (a *app) file(w http.ResponseWriter, r *http.Request, name string, raw bool
 				continue
 			}
 			dir := info.IsDir()
-			kind := "File"
-			if dir {
-				kind = "Directory"
-			} else if f := candidate(n); f != nil {
-				kind = f.label
-				if f.detect != nil {
-					kind = strings.ToUpper(strings.TrimPrefix(path.Ext(n), "."))
-				}
-			}
 			p.Entries = append(p.Entries, entry{
-				Name: d.Name(), Path: n, Kind: kind, Dir: dir,
+				Name: d.Name(), Path: n, Kind: a.entryKind(n, info), Dir: dir,
 				Modified: info.ModTime().UTC(), Size: info.Size(),
 			})
 		}
