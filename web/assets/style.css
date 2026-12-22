@@ -87,3 +87,7 @@ header nav { justify-content: flex-end; margin-left: auto; gap: .5rem 1rem; }
 }
 .source-code code { font: inherit; padding: 0 .65rem; }
 .line-numbers { text-align: right; padding: 0 .65rem; opacity: .75; user-select: none; }
+
+.directory-list { overflow-x: auto; }
+.directory-list :is(th, td) { white-space: nowrap; }
+.directory-list .file-size { text-align: right; }

@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -55,8 +56,38 @@ func assetFS() fs.FS { f, _ := fs.Sub(web, "web/assets"); return f }
 
 type entry struct {
 	Name, Path, Kind string
+	Modified         time.Time
+	Size             int64
 	Dir              bool
 }
+
+func (e entry) DisplaySize() string {
+	size := e.Size
+	if size < 1024 {
+		return fmt.Sprintf("%d", size)
+	}
+	divisor := int64(1024)
+	for _, unit := range []string{"K", "M", "G", "T", "P", "E"} {
+		whole, remainder := size/divisor, size%divisor
+		if whole < 10 {
+			// Reduce 10/divisor before multiplying to keep EiB values in int64.
+			half := divisor / 2
+			tenths := whole*10 + (remainder*5+half-1)/half
+			if tenths < 100 {
+				return fmt.Sprintf("%d.%d%s", tenths/10, tenths%10, unit)
+			}
+		}
+		if remainder != 0 {
+			whole++
+		}
+		if whole < 1024 {
+			return fmt.Sprintf("%d%s", whole, unit)
+		}
+		divisor *= 1024
+	}
+	panic("file size exceeds int64 range")
+}
+
 type page struct {
 	RootName, Name, Path, Parent, Kind, Editor, Status string
 	Staged, Unstaged                                   *fileDiff
@@ -118,14 +149,11 @@ func (a *app) file(w http.ResponseWriter, r *http.Request, name string, raw bool
 		p.Kind = "directory"
 		for _, d := range entries {
 			n := path.Join(name, d.Name())
-			dir := d.IsDir()
-			if d.Type()&os.ModeSymlink != 0 {
-				s, e := a.root.Stat(n)
-				if e != nil {
-					continue
-				}
-				dir = s.IsDir()
+			info, err := a.root.Stat(n)
+			if err != nil {
+				continue
 			}
+			dir := info.IsDir()
 			kind := "File"
 			if dir {
 				kind = "Directory"
@@ -135,7 +163,10 @@ func (a *app) file(w http.ResponseWriter, r *http.Request, name string, raw bool
 					kind = strings.ToUpper(strings.TrimPrefix(path.Ext(n), "."))
 				}
 			}
-			p.Entries = append(p.Entries, entry{d.Name(), n, kind, dir})
+			p.Entries = append(p.Entries, entry{
+				Name: d.Name(), Path: n, Kind: kind, Dir: dir,
+				Modified: info.ModTime().UTC(), Size: info.Size(),
+			})
 		}
 		sort.SliceStable(p.Entries, func(i, j int) bool { return p.Entries[i].Dir && !p.Entries[j].Dir })
 		a.render(w, p)
