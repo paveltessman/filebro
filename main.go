@@ -82,7 +82,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	requested := strings.TrimPrefix(r.URL.Path, "/")
 	route, name, _ := strings.Cut(requested, "/")
 	switch route {
-	case "assets", "git", "raw":
+	case "assets", "raw":
 	default:
 		name = requested
 	}
@@ -107,9 +107,13 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; frame-ancestors 'self'; base-uri 'none'")
 		}
 		http.StripPrefix("/assets/", http.FileServerFS(assetFS())).ServeHTTP(w, r)
-	case "git":
-		a.git(w, r, name)
+	case "raw":
+		a.file(w, r, name, true)
 	default:
-		a.file(w, r, name, route == "raw")
+		if r.URL.Query().Get("view") == "git" {
+			a.git(w, r, name)
+			return
+		}
+		a.file(w, r, name, false)
 	}
 }

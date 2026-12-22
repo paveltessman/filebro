@@ -63,6 +63,7 @@ type page struct {
 	Source                                             string
 	LineCount                                          int
 	Preview                                            bool
+	Changes                                            []gitChange
 	Entries                                            []entry
 	HTML                                               template.HTML
 }
